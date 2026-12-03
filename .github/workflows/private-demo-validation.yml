@@ -3,7 +3,7 @@ name: Private demo validation
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, feature/private-demo-readonly]
 
 permissions:
   contents: read
@@ -29,7 +29,6 @@ jobs:
       APP_DEBUG: false
       DB_CONNECTION: mysql
       DB_HOST: 127.0.0.1
-      DB_PORT: ${{ job.services.mysql.ports[3306] }}
       DB_DATABASE: opus_test
       DB_USERNAME: opus_ci
       DB_PASSWORD: ci_test_only
@@ -47,4 +46,7 @@ jobs:
           cp .env.example .env
           php artisan key:generate --force
       - name: Test catalogue and permissions against MySQL
+        env:
+          DB_PORT: ${{ job.services.mysql.ports[3306] }}
+          OPUS_EXPECT_MYSQL: 'true'
         run: php artisan test --filter=ReadOnlyDemoTest
