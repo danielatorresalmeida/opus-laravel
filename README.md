@@ -80,6 +80,12 @@ php artisan serve --port=8001
 
 Os seeders inserem um catálogo inicial de compositores e obras, mas não incluem imagens nem partituras PDF. Para iniciar sessão, é necessário criar uma conta na aplicação.
 
+## Demonstração de consulta (em preparação)
+
+Numa instalação **separada**, com uma base MySQL de demonstração e apenas os seeders do catálogo, é possível ativar `OPUS_DEMO_READ_ONLY=true` no ambiente. Este modo restringe os pedidos web às páginas públicas do catálogo, obras e fontes; bloqueia contas, favoritos, alterações, uploads e importação, inclusive para uma sessão autenticada. O modo académico normal mantém-se por omissão. Não reutilizar a base de dados, APP_KEY, sessões, ficheiros ou credenciais de uma instalação pessoal. Usar `APP_DEBUG=false`, acesso privado inicialmente e reiniciar/recriar a cache de configuração após alterações do ambiente.
+
+O modo de consulta não substitui HTTPS, autenticação do acesso à demonstração, limites de pedidos, isolamento da base de dados e verificação de direitos de utilização. As sessões e caches podem continuar a escrever dados operacionais. A CI proposta valida o catálogo contra uma instância MySQL descartável; não instala nem publica o projeto na AWS. Não usar os testes numa base de dados real.
+
 ## Segurança e direitos de utilização
 
 O ficheiro `.env`, as credenciais e os dados pessoais não devem ser incluídos no repositório. As imagens e partituras PDF só devem ser partilhadas quando os direitos de utilização o permitirem. A API Open Opus não disponibiliza as partituras PDF.
