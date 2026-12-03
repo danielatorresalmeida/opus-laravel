@@ -80,6 +80,29 @@ php artisan serve --port=8001
 
 Os seeders inserem um catálogo inicial de compositores e obras, mas não incluem imagens nem partituras PDF. Para iniciar sessão, é necessário criar uma conta na aplicação.
 
+## Demonstração de consulta (em preparação)
+
+Numa instalação **separada**, com uma base MySQL de demonstração e apenas os seeders do catálogo, é possível ativar `OPUS_DEMO_READ_ONLY=true` no ambiente. Este modo restringe os pedidos web às páginas públicas do catálogo, obras e fontes; bloqueia contas, favoritos, alterações, uploads e importação, inclusive para uma sessão autenticada. O modo académico normal mantém-se por omissão. Não reutilizar a base de dados, APP_KEY, sessões, ficheiros ou credenciais de uma instalação pessoal. Usar `APP_DEBUG=false`, acesso privado inicialmente e reiniciar/recriar a cache de configuração após alterações do ambiente.
+
+O modo de consulta não substitui HTTPS, autenticação do acesso à demonstração, limites de pedidos, isolamento da base de dados e verificação de direitos de utilização. As sessões e caches podem continuar a escrever dados operacionais. A CI proposta valida o catálogo contra uma instância MySQL descartável; não instala nem publica o projeto na AWS. Não usar os testes numa base de dados real.
+
+### Piloto privado com Docker
+
+O ficheiro `compose.demo.yaml` prepara uma instalação independente do OPUS: Apache/PHP 8.4, MySQL 8.4, catálogo inicial e modo de consulta obrigatório. O servidor só escuta em `127.0.0.1:8082`; a base de dados não tem porta publicada. O contexto de build exclui o ambiente local, dependências instaladas, armazenamento e chaves. A inicialização executa migrations e seeders exclusivamente na base de dados descartável `opus_demo`.
+
+Antes de qualquer execução fora da CI, criar um ficheiro de ambiente privado **fora do repositório**, com três valores novos: `OPUS_DEMO_APP_KEY` (chave Laravel base64 de 32 bytes), `OPUS_DEMO_DB_PASSWORD` e `OPUS_DEMO_ROOT_PASSWORD` (palavras-passe distintas). Não usar dados ou chaves de outras instalações.
+
+Com autorização para uma instalação local de teste, substituir o caminho abaixo pelo ficheiro privado:
+
+```sh
+docker compose --env-file /private/opus-demo.env -p opus-demo -f compose.demo.yaml build app
+docker compose --env-file /private/opus-demo.env -p opus-demo -f compose.demo.yaml up -d --wait --wait-timeout 240
+docker compose --env-file /private/opus-demo.env -p opus-demo -f compose.demo.yaml ps
+docker compose --env-file /private/opus-demo.env -p opus-demo -f compose.demo.yaml stop
+```
+
+Não utilizar este procedimento diretamente na EC2: falta verificar o armazenamento dedicado, os limites reais, os scripts de ciclo de vida, a autenticação de acesso e a proteção de encerramento. Os limites propostos são 384 MiB para a aplicação e 768 MiB para MySQL (a inicialização tem o seu próprio limite temporário). A CI testa uma instalação descartável e remove apenas os seus volumes de teste. Não eliminar volumes de uma instalação real. Não há deployment automático nem acesso público.
+
 ## Segurança e direitos de utilização
 
 O ficheiro `.env`, as credenciais e os dados pessoais não devem ser incluídos no repositório. As imagens e partituras PDF só devem ser partilhadas quando os direitos de utilização o permitirem. A API Open Opus não disponibiliza as partituras PDF.

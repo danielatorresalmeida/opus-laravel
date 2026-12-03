@@ -1,5 +1,6 @@
 @props(['composer'])
 
+@unless(config('opus.demo_read_only'))
 @auth
     @php
         $saved = auth()->user()->favoriteComposers()
@@ -25,3 +26,5 @@
         ♡ Guardar
     </a>
 @endauth
+
+@endunless

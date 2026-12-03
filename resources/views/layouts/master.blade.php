@@ -51,6 +51,7 @@
                     </a>
                 @endif
 
+                @unless(config('opus.demo_read_only'))
                 @auth
 
                     @if(Route::has('dashboard'))
@@ -105,12 +106,17 @@
                     @endif
 
                 @endguest
+                @endunless
 
             </div>
         </nav>
     </header>
 
     <main class="container main" id="main">
+
+        @if(config('opus.demo_read_only'))
+            <div class="alert" role="status">Demonstração de consulta do catálogo. Contas, favoritos, alterações e importações estão desativados.</div>
+        @endif
 
         @if(session('success'))
             <div class="alert" role="status">

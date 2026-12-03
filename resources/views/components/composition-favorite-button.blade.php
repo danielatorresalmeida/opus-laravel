@@ -1,5 +1,6 @@
 @props(['composition', 'large' => false])
 
+@unless(config('opus.demo_read_only'))
 @auth
     @php
         $saved = auth()->user()->favorites()
@@ -29,3 +30,5 @@
         </a>
     @endif
 @endauth
+
+@endunless

@@ -1,0 +1,79 @@
+# Private pilot only. Never publish these ports on a public interface.
+x-app: &app
+  image: opus-demo:local
+  pull_policy: never
+  restart: "no"
+  environment:
+    APP_NAME: OPUS
+    APP_ENV: production
+    APP_DEBUG: "false"
+    OPUS_DEMO_READ_ONLY: "true"
+    APP_KEY: ${OPUS_DEMO_APP_KEY:?Supply a separate private APP_KEY}
+    APP_URL: http://127.0.0.1:8082
+    DB_CONNECTION: mysql
+    DB_HOST: db
+    DB_PORT: "3306"
+    DB_DATABASE: opus_demo
+    DB_USERNAME: opus_demo
+    DB_PASSWORD: ${OPUS_DEMO_DB_PASSWORD:?Supply a private database password}
+    SESSION_DRIVER: array
+    CACHE_STORE: array
+    QUEUE_CONNECTION: sync
+    MAIL_MAILER: array
+    LOG_CHANNEL: stderr
+  mem_limit: 384m
+  pids_limit: 128
+  cpus: 1.0
+  security_opt:
+    - no-new-privileges:true
+  networks: [demo]
+
+services:
+  db:
+    image: mysql:8.4
+    restart: "no"
+    environment:
+      MYSQL_DATABASE: opus_demo
+      MYSQL_USER: opus_demo
+      MYSQL_PASSWORD: ${OPUS_DEMO_DB_PASSWORD:?Supply a private database password}
+      MYSQL_ROOT_PASSWORD: ${OPUS_DEMO_ROOT_PASSWORD:?Supply a different private root password}
+    volumes:
+      - catalogue_data:/var/lib/mysql
+    mem_limit: 768m
+    pids_limit: 256
+    cpus: 1.0
+    networks: [demo]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+  init:
+    <<: *app
+    user: www-data
+    command: ["php", "artisan", "migrate", "--seed", "--force"]
+    healthcheck:
+      disable: true
+    depends_on:
+      db:
+        condition: service_healthy
+  app:
+    <<: *app
+    build:
+      context: .
+      dockerfile: deploy/demo/Dockerfile
+    networks: [demo, loopback_ingress]
+    ports:
+      - "127.0.0.1:8082:80"
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+volumes:
+  catalogue_data:
+networks:
+  demo:
+    internal: true
+  loopback_ingress:
+    driver: bridge
