@@ -15,6 +15,11 @@ class ReadOnlyDemoTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        if (env('OPUS_EXPECT_MYSQL') === true) {
+            $this->assertSame('mysql', config('database.default'));
+            $this->assertSame('mysql', \Illuminate\Support\Facades\DB::connection()->getDriverName());
+            $this->assertSame('opus_test', \Illuminate\Support\Facades\DB::connection()->getDatabaseName());
+        }
         $this->seed();
         config(['opus.demo_read_only' => true]);
     }
