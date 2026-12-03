@@ -62,6 +62,7 @@ services:
     build:
       context: .
       dockerfile: deploy/demo/Dockerfile
+    networks: [demo, loopback_ingress]
     ports:
       - "127.0.0.1:8082:80"
     depends_on:
@@ -74,3 +75,5 @@ volumes:
 networks:
   demo:
     internal: true
+  loopback_ingress:
+    driver: bridge
