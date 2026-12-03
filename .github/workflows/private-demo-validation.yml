@@ -50,3 +50,42 @@ jobs:
           DB_PORT: ${{ job.services.mysql.ports[3306] }}
           OPUS_EXPECT_MYSQL: 'true'
         run: php artisan test --filter=ReadOnlyDemoTest
+
+  compose-pilot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate disposable CI-only credentials
+        run: |
+          echo "OPUS_DEMO_APP_KEY=base64:$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+          echo "OPUS_DEMO_DB_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+          echo "OPUS_DEMO_ROOT_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+      - name: Build private pilot image
+        run: docker compose -p opus-ci -f compose.demo.yaml build app
+      - name: Start disposable private stack
+        run: docker compose -p opus-ci -f compose.demo.yaml up -d --wait --wait-timeout 240
+      - name: Verify seeded catalogue and blocked routes
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:8082/catalogue > "$RUNNER_TEMP/opus-catalogue.html"
+          grep -F 'Johann Sebastian Bach' "$RUNNER_TEMP/opus-catalogue.html"
+          grep -F 'Demonstração de consulta do catálogo' "$RUNNER_TEMP/opus-catalogue.html"
+          curl --fail --silent --show-error http://127.0.0.1:8082/css/opus.css > /dev/null
+          for route in login register dashboard admin/openopus; do
+            test "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8082/$route")" = 403
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8082/register)" = 403
+          for route in .env composer.lock storage/logs/laravel.log; do
+            code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8082/$route")"
+            test "$code" = 403 || test "$code" = 404
+          done
+      - name: Verify restart preserves catalogue
+        run: |
+          docker compose -p opus-ci -f compose.demo.yaml restart app
+          docker compose -p opus-ci -f compose.demo.yaml up -d --wait --wait-timeout 120
+          curl --fail --silent --show-error http://127.0.0.1:8082/catalogue | grep -F 'Johann Sebastian Bach'
+      - name: Show container state
+        if: always()
+        run: docker compose -p opus-ci -f compose.demo.yaml ps -a
+      - name: Remove only disposable CI stack
+        if: always()
+        run: docker compose -p opus-ci -f compose.demo.yaml down --volumes --remove-orphans
